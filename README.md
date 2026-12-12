@@ -5,7 +5,7 @@ A calculator that doesn't just compute, it explains what the numbers mean.
 A calculator that doesn't just compute, it explains what the numbers mean.
 Meet Bujjiii, the cat who reacts to your results.
 
-**Live demo:** https://YOURUSERNAME.github.io/smart-calculator-web/
+**Live demo:** : https://yeshaswiniu14-png.github.io/Python-Calculator/
 
 ## Features
 - Quick math with error handling
