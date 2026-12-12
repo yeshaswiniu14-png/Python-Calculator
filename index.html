@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <title>Smart Calculator</title>
+  <style>
+    body {
+      background: #FFF4F9;
+      color: #3B2C4A;
+      font-family: "Trebuchet MS", sans-serif;
+      font-size: 18px;
+    }
+
+    main {
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .sub {
+      color: #7A6A8A;
+    }
+
+    /* Calcy + speech bubble side by side */
+    .hero {
+      display: flex;
+      gap: 16px;
+      align-items: flex-end;
+      margin: 20px 0;
+    }
+
+    /* The orange cat */
+    .buddy {
+      width: 90px;
+      height: 90px;
+      flex-shrink: 0;
+      background: #FFA94D;
+      border: 3px solid #3B2C4A;
+      border-radius: 50%;
+      position: relative;
+      margin-top: 14px;
+    }
+
+    .ear {
+      position: absolute;
+      top: -26px;
+      width: 0;
+      height: 0;
+      border-left: 22px solid transparent;
+      border-right: 22px solid transparent;
+      border-bottom: 40px solid #3B2C4A;
+      z-index: -1;
+    }
+
+    .ear::after {
+      content: "";
+      position: absolute;
+      left: -17px;
+      top: 5px;
+      border-left: 17px solid transparent;
+      border-right: 17px solid transparent;
+      border-bottom: 32px solid #FFA94D;
+    }
+
+    .left-ear {
+      left: 2px;
+      transform: rotate(-18deg);
+    }
+
+    .right-ear {
+      right: 2px;
+      transform: rotate(18deg);
+    }
+
+    /* Whiskers */
+    .whisker {
+      position: absolute;
+      width: 16px;
+      height: 0;
+      border-top: 2px solid #3B2C4A;
+      border-radius: 2px;
+    }
+
+    .w1 {
+      left: -12px;
+      top: 55px;
+      transform: rotate(12deg);
+    }
+
+    .w2 {
+      left: -12px;
+      top: 63px;
+      transform: rotate(-12deg);
+    }
+
+    .w3 {
+      right: -12px;
+      top: 55px;
+      transform: rotate(-12deg);
+    }
+
+    .w4 {
+      right: -12px;
+      top: 63px;
+      transform: rotate(12deg);
+    }
+
+    @keyframes wag {
+
+      0%,
+      100% {
+        transform: rotate(-50deg);
+      }
+
+      50% {
+        transform: rotate(-32deg);
+      }
+    }
+
+    .eye {
+      position: absolute;
+      top: 38px;
+      width: 10px;
+      height: 14px;
+      background: #3B2C4A;
+      border-radius: 50%;
+      transition: all 0.2s;
+    }
+
+    .left {
+      left: 22px;
+    }
+
+    .right {
+      right: 22px;
+    }
+
+    .cheek {
+      position: absolute;
+      top: 56px;
+      width: 14px;
+      height: 9px;
+      background: #FF8FB1;
+      border-radius: 50%;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .left-cheek {
+      left: 8px;
+    }
+
+    .right-cheek {
+      right: 8px;
+    }
+
+    .nose {
+      position: absolute;
+      top: 52px;
+      left: 37px;
+      width: 10px;
+      height: 7px;
+      background: #FF8FB1;
+      border-radius: 50% 50% 60% 60%;
+    }
+
+    .mouth {
+      position: absolute;
+      top: 61px;
+      left: 32px;
+      width: 20px;
+      height: 9px;
+      border: 3px solid #3B2C4A;
+      border-top: none;
+      border-radius: 0 0 20px 20px;
+      transition: all 0.2s;
+    }
+
+    /* Typing: bigger smile */
+    .buddy.typing .mouth {
+      width: 26px;
+      height: 12px;
+      left: 29px;
+    }
+
+    /* Answer: happy closed eyes + blush */
+    .buddy.wow .eye {
+      top: 42px;
+      width: 14px;
+      height: 6px;
+      background: transparent;
+      border-top: 3px solid #3B2C4A;
+      border-radius: 50% 50% 0 0;
+    }
+
+    .buddy.wow .left {
+      left: 20px;
+    }
+
+    .buddy.wow .right {
+      right: 20px;
+    }
+
+    .buddy.wow .cheek {
+      opacity: 1;
+    }
+
+    /* Error: flat mouth, no blush */
+    .buddy.oops .mouth {
+      width: 14px;
+      height: 0;
+      left: 35px;
+      border: 0;
+      border-top: 3px solid #3B2C4A;
+      border-radius: 0;
+    }
+
+    .bubble {
+      flex: 1;
+      background: white;
+      border: 3px solid #3B2C4A;
+      border-radius: 20px 20px 20px 4px;
+      padding: 12px 16px;
+    }
+
+    .panel {
+      background: white;
+      border: 3px solid #3B2C4A;
+      border-radius: 24px;
+      padding: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      font-size: 18px;
+      padding: 10px 14px;
+      border: 2px solid #F0DDEA;
+      border-radius: 14px;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      font-size: 17px;
+      font-weight: bold;
+      background: #FFE29A;
+      color: #3B2C4A;
+      border: 3px solid #3B2C4A;
+      border-radius: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #FFD56B;
+    }
+
+    .bubble p {
+      margin: 0 0 8px;
+    }
+
+    .bubble p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    li {
+      padding: 8px 0;
+      border-bottom: 2px dotted #F0DDEA;
+      font-size: 16px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    button.tab {
+      width: auto;
+      margin-top: 0;
+      padding: 6px 14px;
+      font-size: 15px;
+      font-weight: normal;
+      background: white;
+      border: 2px solid #3B2C4A;
+      border-radius: 999px;
+    }
+
+    button.tab:hover {
+      background: #F0DDEA;
+    }
+
+    button.tab.active {
+      background: #B9A6F2;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>Smart Calculator</h1>
+    <p class="sub">Calculate, then understand what the numbers mean.</p>
+
+    <div class="hero">
+      <div class="buddy" id="buddy">
+        <span class="ear left-ear"></span>
+        <span class="ear right-ear"></span>
+        <span class="eye left"></span>
+        <span class="eye right"></span>
+        <span class="cheek left-cheek"></span>
+        <span class="cheek right-cheek"></span>
+        <span class="nose"></span>
+        <span class="mouth"></span>
+        <span class="whisker w1"></span>
+        <span class="whisker w2"></span>
+        <span class="whisker w3"></span>
+        <span class="whisker w4"></span>
+      </div>
+      <div class="bubble" id="answer">Hi! I’m Bujjiii. Type a calculation and I’ll solve it.</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="quick">Quick math</button>
+      <button class="tab" data-tab="stats">Stats</button>
+      <button class="tab" data-tab="pct">% change</button>
+      <button class="tab" data-tab="bill">Bill split</button>
+      <button class="tab" data-tab="hist">History</button>
+    </div>
+
+    <div class="panel" id="quick">
+      <label for="expr">Type a calculation</label>
+      <input id="expr" placeholder="12 * 5">
+      <button id="goQuick">Calculate</button>
+    </div>
+
+    <div class="panel" id="stats" hidden>
+      <label for="nums">Numbers, separated by commas</label>
+      <input id="nums" placeholder="45, 67, 89, 23, 56, 300">
+      <button id="goStats">Analyze</button>
+    </div>
+
+    <div class="panel" id="pct" hidden>
+      <label for="oldValue">Old value</label>
+      <input id="oldValue" placeholder="30000">
+      <label for="newValue" style="margin-top: 10px;">New value</label>
+      <input id="newValue" placeholder="36000">
+      <button id="goPct">Find the change</button>
+    </div>
+
+    <div class="panel" id="bill" hidden>
+      <label for="total">Total bill (₹)</label>
+      <input id="total" placeholder="1200">
+      <label for="people" style="margin-top: 10px;">Number of people</label>
+      <input id="people" placeholder="3">
+      <label for="tip" style="margin-top: 10px;">Tip %</label>
+      <input id="tip" placeholder="10">
+      <button id="goBill">Split it</button>
+    </div>
+
+    <div class="panel" id="hist" hidden>
+      <label>History</label>
+      <ul id="histList"></ul>
+      <button id="clearHist">Clear history</button>
+    </div>
+  </main>
+  <script>
+    const KEY = "smartcalc-history";
+    let calcHistory = [];
+
+    // Load saved history when the page opens
+    try {
+      calcHistory = JSON.parse(localStorage.getItem(KEY)) || [];
+    } catch (e) {
+      calcHistory = [];
+    }
+
+    function saveHistory(mode, input, result) {
+      calcHistory.push({ mode: mode, input: input, result: result });
+      try {
+        localStorage.setItem(KEY, JSON.stringify(calcHistory));
+      } catch (e) { }
+      showHistory();
+    }
+
+    function showHistory() {
+      const list = document.getElementById("histList");
+      list.innerHTML = "";
+
+      if (calcHistory.length === 0) {
+        list.innerHTML = "<li>No calculations yet.</li>";
+        return;
+      }
+
+      // Show the last 8, newest first
+      for (const item of calcHistory.slice(-8).reverse()) {
+        const li = document.createElement("li");
+        li.textContent = item.mode + ": " + item.input + " → " + item.result;
+        list.appendChild(li);
+      }
+    }
+    function calculate() {
+      const text = document.getElementById("expr").value;
+      const parts = text.trim().split(/\s+/);
+
+      if (parts.length !== 3) {
+        say(["Enter calculation like 12 * 5"], "oops");
+        return;
+      }
+
+      const a = Number(parts[0]);
+      const op = parts[1];
+      const b = Number(parts[2]);
+      let result;
+
+      if (op === "+") {
+        result = a + b;
+      } else if (op === "-") {
+        result = a - b;
+      } else if (op === "*") {
+        result = a * b;
+      } else if (op === "/") {
+        if (b === 0) {
+          say(["Cannot divide by zero!"], "oops");
+          return;
+        }
+        result = a / b;
+      } else {
+        say(["Use +, -, * or /"], "oops");
+        return;
+      }
+
+      say([text + " = " + result], "wow");
+      saveHistory("Quick math", text, result);
+    }
+    // Makes Calcy say several lines, one per paragraph
+    function say(lines, mood) {
+      const bubble = document.getElementById("answer");
+      bubble.innerHTML = "";
+      for (const line of lines) {
+        const p = document.createElement("p");
+        p.textContent = line;
+        bubble.appendChild(p);
+      }
+      document.getElementById("buddy").className = "buddy " + (mood || "wow");
+    }
+    // Finds the 25% and 75% marks of a sorted list
+    function quartiles(sorted) {
+      const m = sorted.length + 1;
+      const result = [];
+      for (let j = 1; j <= 3; j++) {
+        const index = Math.floor(j * m / 4);
+        const remainder = (j * m) % 4;
+        result.push((sorted[index - 1] * (4 - remainder) + sorted[index] * remainder) / 4);
+      }
+      return result;
+    }
+    function analyze() {
+      const text = document.getElementById("nums").value;
+
+      // "45, 67, 89" -> ["45", " 67", " 89"] -> [45, 67, 89]
+      const data = text.split(",").filter(s => s.trim() !== "").map(Number);
+
+      if (data.some(isNaN)) {
+        say(["Some of those aren’t numbers. Use only digits and commas."], "oops");
+        return;
+      }
+      if (data.length < 2) {
+        say(["Give me at least 2 numbers to analyze."], "oops");
+        return;
+      }
+
+      // Sort smallest to largest (needed for the median)
+      const sorted = [...data].sort((x, y) => x - y);
+      const n = sorted.length;
+
+      // Mean
+      let total = 0;
+      for (const x of sorted) {
+        total += x;
+      }
+      const mean = total / n;
+
+      // Median
+      let median;
+      if (n % 2 === 1) {
+        median = sorted[(n - 1) / 2];
+      } else {
+        median = (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+      }
+
+      // Standard deviation
+      let sumSquares = 0;
+      for (const x of sorted) {
+        sumSquares += (x - mean) ** 2;
+      }
+      const sd = Math.sqrt(sumSquares / (n - 1));
+
+      // Calcy's insights
+      const lines = [
+        "Mean: " + mean.toFixed(2) + "  |  Median: " + median.toFixed(2),
+        "Std dev: " + sd.toFixed(2)
+      ];
+      if (sd > 0 && (mean - median) / sd > 0.2) {
+        lines.push("A few big values are pulling the average up, so the median is the fairer typical value.");
+      } else if (sd > 0 && (median - mean) / sd > 0.2) {
+        lines.push("A few small values are dragging the average down, so the median is the fairer typical value.");
+      } else {
+        lines.push("Mean and median are close, so your data is nicely balanced.");
+      }
+
+      // Outlier check (the IQR method analysts really use)
+      let mood = "wow";
+
+      if (n >= 4) {
+        const [q1, middle, q3] = quartiles(sorted);
+        const iqr = q3 - q1;
+        const low = q1 - 1.5 * iqr;
+        const high = q3 + 1.5 * iqr;
+        const outliers = data.filter(x => x < low || x > high);
+
+        if (outliers.length > 0) {
+          lines.push("Psst, " + outliers.join(", ") + " look like outliers. Typos, or real extremes?");
+          mood = "oops";
+        } else {
+          lines.push("No outliers spotted.");
+        }
+      } else {
+        lines.push("Add 4 or more numbers and I’ll check for outliers too.");
+      }
+      saveHistory("Stats", text.trim(), "mean " + mean.toFixed(2) + ", median " + median.toFixed(2));
+      say(lines, mood);
+    }
+    function percentChange() {
+      const oldV = parseFloat(document.getElementById("oldValue").value);
+      const newV = parseFloat(document.getElementById("newValue").value);
+      if (isNaN(oldV) || isNaN(newV)) {
+        say(["Fill in both values with numbers."], "oops");
+        return;
+      }
+      if (oldV === 0) {
+        say(["I can’t work out a % change starting from 0."], "oops");
+        return;
+      }
+
+      const change = (newV - oldV) / Math.abs(oldV) * 100;
+      saveHistory("% change", oldV + " → " + newV, change.toFixed(2) + "%");
+      if (change > 0) {
+        say(["Up by " + change.toFixed(2) + "%. Nice!"], "wow");
+      } else if (change < 0) {
+        say(["Down by " + Math.abs(change).toFixed(2) + "%."], "oops");
+      } else {
+        say(["No change at all."]);
+      }
+    }
+
+    function splitBill() {
+      const total = parseFloat(document.getElementById("total").value);
+      const people = parseInt(document.getElementById("people").value);
+      const tip = parseFloat(document.getElementById("tip").value) || 0;
+
+      if (isNaN(total) || total < 0) {
+        say(["Enter the bill total first."], "oops");
+        return;
+      }
+      if (!(people > 0)) {
+        say(["How many people? Enter a whole number above 0."], "oops");
+        return;
+      }
+
+      const tipAmount = total * tip / 100;
+      const grandTotal = total + tipAmount;
+      const each = grandTotal / people;
+
+      say([
+        "Bill ₹" + total.toFixed(2) + " + tip ₹" + tipAmount.toFixed(2) + " = ₹" + grandTotal.toFixed(2),
+        "Each person pays ₹" + each.toFixed(2)
+      ], "wow");
+      saveHistory("Bill split", "₹" + total + ", " + people + " people, " + tip + "% tip", "₹" + each.toFixed(2) + " each");
+    }
+
+    document.getElementById("goQuick").onclick = calculate;
+    document.getElementById("goStats").onclick = analyze;
+    document.getElementById("goPct").onclick = percentChange;
+    document.getElementById("goBill").onclick = splitBill;
+    const tabButtons = document.querySelectorAll(".tab");
+    const panelIds = ["quick", "stats", "pct", "bill", "hist"];
+
+    tabButtons.forEach(function (btn) {
+      btn.onclick = function () {
+        tabButtons.forEach(function (b) {
+          b.classList.remove("active");
+        });
+        btn.classList.add("active");
+
+        for (const id of panelIds) {
+          document.getElementById(id).hidden = (id !== btn.dataset.tab);
+        }
+      };
+    });
+    // Cat smiles bigger while you type
+    document.querySelectorAll("input").forEach(function (box) {
+      box.addEventListener("input", function () {
+        document.getElementById("buddy").className = "buddy typing";
+      });
+    });
+    document.getElementById("clearHist").onclick = function () {
+      calcHistory = [];
+      try {
+        localStorage.removeItem(KEY);
+      } catch (e) { }
+      showHistory();
+    };
+
+    showHistory();
+  </script>
+
+</body>
+
+</html>
