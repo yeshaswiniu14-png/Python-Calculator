@@ -1,0 +1,254 @@
+# Smart Calculator - Version 3
+# A calculator that thinks like a data analyst:
+# it calculates, explains what the numbers mean, and logs every result to a CSV.
+
+import csv
+import os
+import re
+import statistics
+from datetime import datetime
+
+HISTORY_FILE = "calculator_history.csv"
+session_log = []  # calculations done in this session
+
+
+# ---------- Helper functions ----------
+
+def get_number(prompt):
+    """Keep asking until the user types a valid number."""
+    while True:
+        try:
+            return float(input(prompt))
+        except ValueError:
+            print("  That's not a valid number. Try again.")
+
+
+def get_positive_int(prompt):
+    """Keep asking until the user types a whole number above 0."""
+    while True:
+        try:
+            value = int(input(prompt))
+            if value > 0:
+                return value
+            print("  Please enter a number greater than 0.")
+        except ValueError:
+            print("  Please enter a whole number, like 4.")
+
+
+def save_to_history(mode, user_input, result):
+    """Append one calculation to the CSV file and to this session's log."""
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    is_new_file = not os.path.exists(HISTORY_FILE)
+
+    with open(HISTORY_FILE, "a", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        if is_new_file:
+            writer.writerow(["timestamp", "mode", "input", "result"])
+        writer.writerow([timestamp, mode, user_input, result])
+
+    session_log.append(mode)
+
+
+# ---------- Mode 1: Quick math ----------
+
+def quick_math():
+    print("\nType a calculation like 12 * 5, 100 / 3, 2 ** 8 or 17 % 5")
+    text = input("> ").strip()
+
+    # Pattern: a number, an operator, another number (spaces optional)
+    match = re.fullmatch(r"(-?\d+\.?\d*)\s*(\*\*|[-+*/%])\s*(-?\d+\.?\d*)", text)
+    if not match:
+        print("  I couldn't read that. Use the format: number operator number")
+        return
+
+    a = float(match.group(1))
+    op = match.group(2)
+    b = float(match.group(3))
+
+    try:
+        if op == "+":
+            result = a + b
+        elif op == "-":
+            result = a - b
+        elif op == "*":
+            result = a * b
+        elif op == "/":
+            result = a / b
+        elif op == "%":
+            result = a % b
+        else:
+            result = a ** b
+    except ZeroDivisionError:
+        print("  Error: Cannot divide by zero!")
+        return
+    except OverflowError:
+        print("  That number is too big to calculate!")
+        return
+
+    print(f"  = {result:,.4g}" if abs(result) >= 1e12 else f"  = {round(result, 4):,}")
+    save_to_history("quick math", text, round(result, 4))
+
+
+# ---------- Mode 2: Stats + analyst insights ----------
+
+def stats_insights():
+    print("\nEnter numbers separated by commas, e.g. 45, 67, 89, 23, 56")
+    text = input("> ")
+
+    try:
+        data = [float(x) for x in text.split(",") if x.strip() != ""]
+    except ValueError:
+        print("  Some of those weren't numbers. Please try again.")
+        return
+
+    if len(data) < 2:
+        print("  I need at least 2 numbers to analyze.")
+        return
+
+    mean = statistics.mean(data)
+    median = statistics.median(data)
+    stdev = statistics.stdev(data)
+
+    print("\n  ----- SUMMARY -----")
+    print(f"  Count   : {len(data)}")
+    print(f"  Mean    : {mean:,.2f}")
+    print(f"  Median  : {median:,.2f}")
+    print(f"  Min/Max : {min(data):,.2f} / {max(data):,.2f}")
+    print(f"  Std dev : {stdev:,.2f}")
+
+    print("\n  ----- WHAT THIS MEANS -----")
+
+    # Insight 1: is the data lopsided (skewed)?
+    if stdev > 0 and (mean - median) / stdev > 0.2:
+        print("  * The mean is higher than the median, so a few large values")
+        print("    are pulling the average up. The median is the fairer 'typical' value.")
+    elif stdev > 0 and (median - mean) / stdev > 0.2:
+        print("  * The mean is lower than the median, so a few small values")
+        print("    are dragging the average down. The median is the fairer 'typical' value.")
+    else:
+        print("  * The mean and median are close, so the data is fairly balanced.")
+
+    # Insight 2: how consistent are the values?
+    if mean != 0:
+        spread = stdev / abs(mean)
+        if spread < 0.15:
+            print("  * The values are very consistent (little variation).")
+        elif spread < 0.5:
+            print("  * The values vary a moderate amount.")
+        else:
+            print("  * The values are widely spread out (high variation).")
+
+    # Insight 3: are there outliers? (IQR method, used by real analysts)
+    outliers = []
+    if len(data) >= 4:
+        q1, _, q3 = statistics.quantiles(data, n=4)
+        iqr = q3 - q1
+        low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+        outliers = [x for x in data if x < low or x > high]
+
+    if outliers:
+        shown = ", ".join(f"{x:g}" for x in outliers)
+        print(f"  * Possible outliers: {shown}. Check if these are errors or real extremes.")
+    elif len(data) >= 4:
+        print("  * No outliers detected.")
+    else:
+        print("  * Add at least 4 numbers to check for outliers.")
+
+    save_to_history("stats", text.strip(), f"mean={mean:.2f}, median={median:.2f}")
+
+
+# ---------- Mode 3: Percentage change ----------
+
+def percentage_change():
+    old = get_number("\nOld value (e.g. last year's salary): ")
+    new = get_number("New value: ")
+
+    if old == 0:
+        print("  Can't calculate % change from 0.")
+        return
+
+    change = (new - old) / abs(old) * 100
+    if change > 0:
+        print(f"  Increased by {change:.2f}%")
+    elif change < 0:
+        print(f"  Decreased by {abs(change):.2f}%")
+    else:
+        print("  No change.")
+
+    save_to_history("percent change", f"{old} -> {new}", f"{change:.2f}%")
+
+
+# ---------- Mode 4: Bill splitter ----------
+
+def bill_splitter():
+    total = get_number("\nTotal bill amount (₹): ")
+    people = get_positive_int("Number of people: ")
+    tip = get_number("Tip % (enter 0 for none): ")
+
+    tip_amount = total * tip / 100
+    grand_total = total + tip_amount
+    per_person = grand_total / people
+
+    print(f"\n  Bill      : ₹{total:,.2f}")
+    print(f"  Tip       : ₹{tip_amount:,.2f}")
+    print(f"  Total     : ₹{grand_total:,.2f}")
+    print(f"  Each pays : ₹{per_person:,.2f}")
+
+    save_to_history("bill split", f"₹{total} / {people} people, {tip}% tip", f"₹{per_person:.2f} each")
+
+
+# ---------- Mode 5: View history ----------
+
+def view_history():
+    if not os.path.exists(HISTORY_FILE):
+        print("\n  No history yet. Do a calculation first!")
+        return
+
+    with open(HISTORY_FILE, newline="", encoding="utf-8") as file:
+        rows = list(csv.DictReader(file))
+
+    print(f"\n  ----- LAST {min(10, len(rows))} OF {len(rows)} CALCULATIONS -----")
+    for row in rows[-10:]:
+        print(f"  [{row['timestamp']}] {row['mode']}: {row['input']}  =>  {row['result']}")
+
+
+# ---------- Main program ----------
+
+def main():
+    print("=" * 45)
+    print("   SMART CALCULATOR - calculate, then understand")
+    print("=" * 45)
+
+    while True:
+        print("\n1. Quick math       (type: 12 * 5)")
+        print("2. Stats + insights (analyze a list of numbers)")
+        print("3. Percentage change")
+        print("4. Bill splitter")
+        print("5. View history")
+        print("6. Quit")
+
+        choice = input("Choose (1-6): ").strip()
+
+        if choice == "1":
+            quick_math()
+        elif choice == "2":
+            stats_insights()
+        elif choice == "3":
+            percentage_change()
+        elif choice == "4":
+            bill_splitter()
+        elif choice == "5":
+            view_history()
+        elif choice == "6":
+            # Session report: which modes were used most
+            if session_log:
+                print(f"\nYou did {len(session_log)} calculation(s) this session.")
+                favourite = max(set(session_log), key=session_log.count)
+                print(f"Most used mode: {favourite}")
+            print(f"History saved in {HISTORY_FILE}. Goodbye!")
+            break
+        else:
+            print("  Invalid choice. Please enter 1 to 6.")
+
+
+main()
